@@ -1,0 +1,12 @@
+{
+  "categories": [
+    { "id": "all", "name": "All", "icon": "fas fa-th-large" },
+    { "id": "electronics", "name": "Electronics", "icon": "fas fa-laptop" },
+    { "id": "fashion", "name": "Fashion", "icon": "fas fa-tshirt" },
+    { "id": "home", "name": "Home & Living", "icon": "fas fa-home" },
+    { "id": "beauty", "name": "Beauty", "icon": "fas fa-spa" },
+    { "id": "sports", "name": "Sports", "icon": "fas fa-futbol" },
+    { "id": "toys", "name": "Toys & Kids", "icon": "fas fa-child" },
+    { "id": "food", "name": "Food & Beverage", "icon": "fas fa-utensils" }
+  ]
+}

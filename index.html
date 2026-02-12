@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopee Clone</title>
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+</head>
+<body>
+  <div id="app">
+    <!-- Header - Shopee style -->
+    <header class="header">
+      <div class="header-inner">
+        <a href="#" class="logo">
+          <span class="logo-text">Shopii</span>
+        </a>
+        <div class="search-bar">
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Free shipping for orders ₱299+"
+            @keyup.enter="onSearch"
+          />
+          <button type="button" class="search-btn" aria-label="Search" @click="onSearch">
+            <i class="fas fa-search"></i>
+          </button>
+        </div>
+        <div class="header-actions">
+          <template v-if="currentUser">
+            <span class="user-name">{{ currentUser.name }}</span>
+            <button type="button" class="auth-btn logout-btn" @click="logout">Logout</button>
+          </template>
+          <template v-else>
+            <button type="button" class="auth-btn" @click="openAuthModal('login')">Login</button>
+            <button type="button" class="auth-btn register-btn" @click="openAuthModal('register')">Register</button>
+          </template>
+          <button type="button" class="cart-btn" aria-label="Cart" @click="cartOpen = true">
+            <i class="fas fa-shopping-cart"></i>
+            <span class="cart-label">Cart ({{ cartCount }})</span>
+            <span v-if="cartCount > 0" class="cart-count">{{ cartCount }}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Categories from category.json -->
+    <div class="categories-wrap">
+      <div class="container">
+        <div class="categories">
+          <button
+            v-for="cat in categories"
+            :key="cat.id"
+            type="button"
+            class="category-item"
+            :class="{ active: selectedCategoryId === cat.id }"
+            @click="selectedCategoryId = cat.id"
+          >
+            <i :class="cat.icon" class="category-icon"></i>
+            <span class="category-name">{{ cat.name }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main content -->
+    <main class="main">
+      <div class="container">
+        <section class="product-section">
+          <div class="section-header">
+            <h2 class="section-title">Recommended for you</h2>
+            <div class="sort-wrap">
+              <label for="sort-select" class="sort-label">Sort by:</label>
+              <select
+                id="sort-select"
+                v-model="sortBy"
+                class="sort-select"
+                aria-label="Sort products"
+              >
+                <option value="default">Default</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="rating">Rating</option>
+                <option value="sold">Sold</option>
+              </select>
+            </div>
+          </div>
+          <div class="product-list">
+            <div
+              v-for="product in filteredProducts"
+              :key="product.id"
+              class="product-card"
+            >
+              <div class="product-image-wrap">
+                <img
+                  :src="product.image"
+                  :alt="product.name"
+                  class="product-image"
+                  loading="lazy"
+                />
+                <span v-if="product.discount" class="product-badge">{{ product.discount }}% off</span>
+              </div>
+              <div class="product-info">
+                <h3 class="product-name">{{ product.name }}</h3>
+                <div class="product-price-row">
+                  <span class="product-price">₱{{ formatPrice(product.price) }}</span>
+                  <span v-if="product.originalPrice" class="product-original">₱{{ formatPrice(product.originalPrice) }}</span>
+                </div>
+                <div class="product-meta">
+                  <span><i class="fas fa-star"></i> {{ product.rating || '-' }}</span>
+                  <span v-if="product.sold">{{ product.sold.toLocaleString() }} sold</span>
+                </div>
+                <button type="button" class="add-to-cart-btn" @click="addToCart(product)">Add to Cart</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+    <!-- Cart drawer -->
+    <div v-if="cartOpen" class="cart-overlay" @click.self="cartOpen = false" role="dialog" aria-label="Cart">
+      <div class="cart-drawer">
+        <div class="cart-drawer-header">
+          <h2 class="cart-drawer-title">Your Cart ({{ cartCount }} {{ cartCount === 1 ? 'item' : 'items' }})</h2>
+          <button type="button" class="cart-drawer-close" aria-label="Close cart" @click="cartOpen = false">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="cart-drawer-body">
+          <div v-if="cart.length === 0" class="cart-empty">
+            <i class="fas fa-shopping-cart cart-empty-icon"></i>
+            <p>Your cart is empty</p>
+          </div>
+          <ul v-else class="cart-item-list">
+            <li v-for="item in cart" :key="item.productId" class="cart-item">
+              <img :src="item.image" :alt="item.name" class="cart-item-image" loading="lazy" />
+              <div class="cart-item-details">
+                <h3 class="cart-item-name">{{ item.name }}</h3>
+                <div class="cart-item-price-row">
+                  <span class="cart-item-price">₱{{ formatPrice(item.price) }}</span>
+                  <span v-if="item.quantity > 1" class="cart-item-qty">× {{ item.quantity }}</span>
+                </div>
+              </div>
+              <button type="button" class="cart-item-remove" aria-label="Remove item" @click="removeFromCart(item)" title="Remove">
+                <i class="fas fa-trash-alt"></i>
+              </button>
+            </li>
+          </ul>
+        </div>
+        <div v-if="cart.length > 0" class="cart-drawer-footer">
+          <div class="cart-total-row">
+            <span class="cart-total-label">Total</span>
+            <span class="cart-total-amount">₱{{ formatPrice(cartTotal) }}</span>
+          </div>
+          <button type="button" class="cart-clear-btn" @click="clearCart">
+            <i class="fas fa-trash-alt"></i> Clear cart
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auth modal -->
+    <div v-if="authModalOpen" class="auth-overlay" @click.self="closeAuthModal" role="dialog" aria-label="Login or Register">
+      <div class="auth-modal">
+        <div class="auth-modal-header">
+          <h2 class="auth-modal-title">{{ authMode === 'login' ? 'Login' : 'Register' }}</h2>
+          <button type="button" class="auth-modal-close" aria-label="Close" @click="closeAuthModal">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
+        <div class="auth-modal-body">
+          <p v-if="authError" class="auth-error">{{ authError }}</p>
+          <form v-if="authMode === 'login'" @submit.prevent="login" class="auth-form">
+            <div class="auth-field">
+              <label for="login-email">Email</label>
+              <input id="login-email" v-model="loginForm.email" type="email" placeholder="Your email" required />
+            </div>
+            <div class="auth-field">
+              <label for="login-password">Password</label>
+              <input id="login-password" v-model="loginForm.password" type="password" placeholder="Your password" required />
+            </div>
+            <button type="submit" class="auth-submit">Login</button>
+            <p class="auth-switch">Don't have an account? <button type="button" class="auth-link" @click="authMode = 'register'">Register</button></p>
+          </form>
+          <form v-else @submit.prevent="register" class="auth-form">
+            <div class="auth-field">
+              <label for="reg-name">Name</label>
+              <input id="reg-name" v-model="registerForm.name" type="text" placeholder="Your name" required />
+            </div>
+            <div class="auth-field">
+              <label for="reg-email">Email</label>
+              <input id="reg-email" v-model="registerForm.email" type="email" placeholder="Your email" required />
+            </div>
+            <div class="auth-field">
+              <label for="reg-password">Password</label>
+              <input id="reg-password" v-model="registerForm.password" type="password" placeholder="Min 6 characters" required />
+            </div>
+            <div class="auth-field">
+              <label for="reg-confirm">Confirm Password</label>
+              <input id="reg-confirm" v-model="registerForm.confirmPassword" type="password" placeholder="Confirm password" required />
+            </div>
+            <button type="submit" class="auth-submit">Register</button>
+            <p class="auth-switch">Already have an account? <button type="button" class="auth-link" @click="authMode = 'login'">Login</button></p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div v-if="showToast" class="toast">{{ toastMessage }}</div>
+  </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
